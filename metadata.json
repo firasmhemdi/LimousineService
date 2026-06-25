@@ -1,0 +1,6 @@
+{
+  "name": "Limson",
+  "description": "Luxury limousine rental website featuring VIP transfers, instant booking queries, corporate services, and high-end fleet options.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
