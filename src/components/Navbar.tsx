@@ -20,13 +20,14 @@ export default function Navbar({ onScrollToSection, activeSection, onBookNow }: 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   const currentLang = LANGUAGES.find((l) => l.code === i18n.language) || LANGUAGES[0];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 50);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setMobileOpen(false); setLangOpen(false); }
+      if (e.key === 'Escape') { setMobileOpen(false); setLangOpen(false); setOpenDropdown(null); }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('keydown', onKeyDown);
@@ -44,6 +45,7 @@ export default function Navbar({ onScrollToSection, activeSection, onBookNow }: 
   const handleNavClick = (id: string) => {
     onScrollToSection(id);
     setMobileOpen(false);
+    setOpenDropdown(null);
   };
 
   const selectLanguage = (lang: typeof LANGUAGES[0]) => {
@@ -53,37 +55,42 @@ export default function Navbar({ onScrollToSection, activeSection, onBookNow }: 
 
   const handleBookNow = () => {
     setMobileOpen(false);
-    if (onBookNow) {
-      onBookNow();
-    } else {
-      const el = document.getElementById('home');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-      setTimeout(() => {
-        const widget = document.getElementById('booking-form');
-        if (widget) {
-          widget.classList.add('ring-2', 'ring-gold-gold');
-          setTimeout(() => widget.classList.remove('ring-2', 'ring-gold-gold'), 1500);
-        }
-      }, 500);
-    }
+    if (onBookNow) onBookNow();
   };
 
-  const navLinks = [
+  const serviceItems = [
+    { key: 'serviceAirport', id: 'services' },
+    { key: 'exploreLimousine', id: 'services' },
+    { key: 'exploreChauffeur', id: 'services' },
+    { key: 'serviceBusiness', id: 'services' },
+    { key: 'explorePrivate', id: 'services' },
+    { key: 'serviceIntercity', id: 'services' },
+  ];
+
+  const fleetItems = [
+    { key: 'fleetEClass', id: 'fleet' },
+    { key: 'fleetSClass', id: 'fleet' },
+    { key: 'fleetVClass', id: 'fleet' },
+    { key: 'fleetSprinter', id: 'fleet' },
+  ];
+
+  const navLinks: { id: string; label: string; dropdown?: boolean }[] = [
     { id: 'home', label: t('nav.home') },
     { id: 'about-us', label: t('nav.about') },
-    { id: 'fleet', label: t('nav.fleet') },
-    { id: 'services', label: t('nav.services') },
+    { id: 'services', label: t('nav.services'), dropdown: true },
+    { id: 'fleet', label: t('nav.fleet'), dropdown: true },
     { id: 'pricing', label: t('nav.pricing') },
+    { id: 'faq', label: t('nav.faq') },
     { id: 'contact', label: t('nav.contact') },
   ];
+
+  const isActive = (id: string) => activeSection === id;
 
   return (
     <header
       id="main-navbar"
       className={`fixed top-0 left-0 right-0 z-50 h-16 md:h-20 flex items-center transition-all duration-500 ${
-        scrolled
-          ? 'bg-[#000] border-b border-white/5 shadow-lg'
-          : 'bg-black/60 backdrop-blur-md'
+        scrolled ? 'bg-[#000] border-b border-white/5 shadow-lg' : 'bg-black/60 backdrop-blur-md'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 md:px-10 flex items-center justify-between w-full">
@@ -100,17 +107,51 @@ export default function Navbar({ onScrollToSection, activeSection, onBookNow }: 
         {/* Desktop Nav */}
         <nav className="hidden lg:flex items-center space-x-0.5">
           {navLinks.map((item) => (
-            <button
+            <div
               key={item.id}
-              onClick={() => handleNavClick(item.id)}
-              className={`px-3 xl:px-4 py-2 rounded-lg text-[11px] xl:text-xs tracking-wider font-semibold uppercase transition-all duration-200 cursor-pointer ${
-                activeSection === item.id
-                  ? 'text-gold-gold bg-white/5'
-                  : 'text-white/80 hover:text-white hover:bg-white/5'
-              }`}
+              className="relative"
+              onMouseEnter={() => item.dropdown && setOpenDropdown(item.id)}
+              onMouseLeave={() => item.dropdown && setOpenDropdown(null)}
             >
-              {item.label}
-            </button>
+              <button
+                onClick={() => {
+                  if (item.dropdown) {
+                    setOpenDropdown(openDropdown === item.id ? null : item.id);
+                  } else {
+                    handleNavClick(item.id);
+                  }
+                }}
+                className={`flex items-center space-x-1 px-3 xl:px-4 py-2 rounded-lg text-[11px] xl:text-xs tracking-wider font-semibold uppercase transition-all duration-200 cursor-pointer ${
+                  isActive(item.id) || (item.dropdown && openDropdown === item.id)
+                    ? 'text-gold-gold bg-white/5'
+                    : 'text-white/80 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <span>{item.label}</span>
+                {item.dropdown && (
+                  <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${openDropdown === item.id ? 'rotate-180' : ''}`} />
+                )}
+              </button>
+
+              {/* Dropdown */}
+              {item.dropdown && openDropdown === item.id && (
+                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-56 bg-[#000] border border-white/10 rounded-xl shadow-2xl p-2 z-50 backdrop-blur-xl"
+                >
+                    {(item.id === 'services' ? serviceItems : fleetItems).map((sub) => {
+                      const tKey = sub.key.startsWith('explore') ? `footer.${sub.key}` : `nav.${sub.key}`;
+                      return (
+                        <button
+                          key={sub.key}
+                          onClick={() => handleNavClick(sub.id)}
+                          className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-xs text-white/70 hover:text-gold-gold hover:bg-white/5 transition-colors text-left cursor-pointer"
+                        >
+                          <span className="font-medium">{t(tKey)}</span>
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
           ))}
         </nav>
 
@@ -135,9 +176,7 @@ export default function Navbar({ onScrollToSection, activeSection, onBookNow }: 
               <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${langOpen ? 'rotate-180' : ''}`} />
             </button>
             {langOpen && (
-              <div
-                className="absolute right-0 mt-2.5 w-36 bg-[#000] border border-white/10 rounded-xl shadow-lg p-1.5 z-50"
-              >
+              <div className="absolute right-0 mt-2.5 w-36 bg-[#000] border border-white/10 rounded-xl shadow-lg p-1.5 z-50">
                 {LANGUAGES.map((lang) => (
                   <button
                     key={lang.code}
@@ -177,10 +216,7 @@ export default function Navbar({ onScrollToSection, activeSection, onBookNow }: 
           >
             {currentLang.flag}
           </button>
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="p-2 text-white/80 hover:text-gold-gold transition-colors focus:outline-none"
-          >
+          <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2 text-white/80 hover:text-gold-gold transition-colors focus:outline-none">
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
@@ -189,10 +225,7 @@ export default function Navbar({ onScrollToSection, activeSection, onBookNow }: 
       {/* Mobile Lang Dropdown */}
       {langOpen && (
         <div className="lg:hidden fixed inset-0 z-40" onClick={() => setLangOpen(false)}>
-          <div
-            className="absolute right-4 top-20 bg-[#000] border border-white/10 rounded-xl shadow-lg p-1.5 z-50"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="absolute right-4 top-20 bg-[#000] border border-white/10 rounded-xl shadow-lg p-1.5 z-50" onClick={(e) => e.stopPropagation()}>
             {LANGUAGES.map((lang) => (
               <button
                 key={lang.code}
@@ -214,30 +247,49 @@ export default function Navbar({ onScrollToSection, activeSection, onBookNow }: 
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div
-          className="fixed left-0 right-0 top-16 z-40 bg-[#000] lg:hidden flex flex-col shadow-xl max-h-[calc(100vh-64px)] overflow-y-auto border-t border-white/5"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="p-6 pb-4">
-            <div className="flex flex-col space-y-1">
-              {navLinks.map((item) => (
+        <div className="fixed left-0 right-0 top-16 z-40 bg-[#000] lg:hidden flex flex-col shadow-xl max-h-[calc(100vh-64px)] overflow-y-auto border-t border-white/5">
+          <div className="p-6 pb-4 space-y-1">
+            {navLinks.map((item) => (
+              <div key={item.id}>
                 <button
-                  key={item.id}
-                  onClick={() => handleNavClick(item.id)}
-                  className={`w-full text-left text-lg font-serif tracking-wide py-3 px-2 rounded-xl transition-colors cursor-pointer ${
-                    activeSection === item.id ? 'text-gold-gold bg-white/5' : 'text-white/80 hover:bg-white/5'
+                  onClick={() => {
+                    if (item.dropdown) {
+                      setOpenDropdown(openDropdown === item.id ? null : item.id);
+                    } else {
+                      handleNavClick(item.id);
+                    }
+                  }}
+                  className={`w-full flex items-center justify-between text-lg font-serif tracking-wide py-3 px-2 rounded-xl transition-colors cursor-pointer ${
+                    isActive(item.id) ? 'text-gold-gold bg-white/5' : 'text-white/80 hover:bg-white/5'
                   }`}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {item.dropdown && (
+                    <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${openDropdown === item.id ? 'rotate-180' : ''}`} />
+                  )}
                 </button>
-              ))}
-            </div>
+                {/* Mobile dropdown sub-items */}
+                {item.dropdown && openDropdown === item.id && (
+                  <div className="ml-4 pl-3 border-l border-white/10 space-y-1 mt-1 mb-2">
+                    {(item.id === 'services' ? serviceItems : fleetItems).map((sub) => {
+                      const tKey = sub.key.startsWith('explore') ? `footer.${sub.key}` : `nav.${sub.key}`;
+                      return (
+                        <button
+                          key={sub.key}
+                          onClick={() => handleNavClick(sub.id)}
+                          className="w-full text-left text-sm text-white/60 hover:text-gold-gold py-2 px-2 rounded-lg transition-colors cursor-pointer"
+                        >
+                          {t(tKey)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
           <div className="p-6 pt-4 border-t border-white/5">
-            <a
-              href="tel:+4368181605223"
-              className="flex items-center justify-center space-x-2 text-white/70 text-sm font-medium"
-            >
+            <a href="tel:+4368181605223" className="flex items-center justify-center space-x-2 text-white/70 text-sm font-medium">
               <Phone className="w-4 h-4 text-gold-gold" />
               <span>+43 681 816 05223</span>
             </a>
